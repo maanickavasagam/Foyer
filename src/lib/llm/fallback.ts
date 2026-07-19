@@ -34,6 +34,8 @@ export function fallbackTurn(
   // e.g. "600 people" is read as team size, not budget.
   if (collecting === "name" && text && !email) {
     patch.name = cleanName(text);
+  } else if (collecting === "company" && text) {
+    patch.company = text.slice(0, 80);
   } else if (collecting === "industry" && text) {
     patch.industry = text.slice(0, 60);
   } else if (collecting === "companySizeBucket") {

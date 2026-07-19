@@ -160,6 +160,12 @@ export async function processTurn(input: {
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))
     .slice(-16);
 
+  // The LLM's question text is generated from THIS state (see summarizeState's
+  // "still needed" hint in groq.ts/anthropic.ts) — capture the field it's
+  // actually asking about before merging in whatever it also extracted this
+  // turn, so the quick-reply chips always match the question being shown
+  // rather than whatever field the merge happens to leave "next".
+  const askedField = nextMissingField(state)?.field;
   const turn = await qualifyTurn(history, state);
   state = mergeState(state, turn.patch);
 
@@ -200,7 +206,7 @@ export async function processTurn(input: {
       const contact = upsertContact({
         name: state.name,
         email: state.email,
-        company: null,
+        company: state.company,
         industry: state.industry,
         companySize: state.companySize,
       });
@@ -211,7 +217,7 @@ export async function processTurn(input: {
       const contact = upsertContact({
         name: state.name,
         email: null,
-        company: null,
+        company: state.company,
         industry: state.industry,
         companySize: state.companySize,
       });
@@ -248,7 +254,7 @@ export async function processTurn(input: {
   // Compose reply + decide routing.
   const actions: TurnResponse["actions"] = {};
   let reply = turn.reply;
-  let options = currentOptions(state);
+  let options = quickRepliesFor(askedField);
 
   if (readyToRoute && !alreadyRouted) {
     logEvent({ sessionId, leadId, type: "qualified" });

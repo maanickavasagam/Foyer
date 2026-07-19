@@ -93,6 +93,7 @@ function buildQualification(p: Persona): QualificationState {
   return {
     name: p.name,
     email: p.email,
+    company: p.company,
     industry: p.industry,
     companySize: p.sizePhrase,
     companySizeBucket: p.size,

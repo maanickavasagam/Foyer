@@ -73,6 +73,49 @@ export function upsertContact(input: {
     .get(info.lastInsertRowid) as Contact;
 }
 
+/** Look up a contact by exact email, if any. */
+export function getContactByEmail(email: string): Contact | undefined {
+  return db.prepare("SELECT * FROM contacts WHERE email = ?").get(email) as
+    | Contact
+    | undefined;
+}
+
+/**
+ * Fill in missing fields on an existing contact (matched by id, not email).
+ * Used when a chat visitor finally shares their email via a booking/newsletter
+ * card: their contact row already exists with name/company/industry, and this
+ * completes it instead of creating a second, bare row with just the email.
+ */
+export function completeContact(
+  id: number,
+  fields: {
+    name?: string | null;
+    email?: string | null;
+    company?: string | null;
+    industry?: string | null;
+    companySize?: string | null;
+  }
+): Contact {
+  db.prepare(
+    `UPDATE contacts SET
+       name = COALESCE(?, name),
+       email = COALESCE(?, email),
+       company = COALESCE(?, company),
+       industry = COALESCE(?, industry),
+       company_size = COALESCE(?, company_size),
+       updated_at = datetime('now')
+     WHERE id = ?`
+  ).run(
+    fields.name ?? null,
+    fields.email ?? null,
+    fields.company ?? null,
+    fields.industry ?? null,
+    fields.companySize ?? null,
+    id
+  );
+  return db.prepare("SELECT * FROM contacts WHERE id = ?").get(id) as Contact;
+}
+
 export function listContacts(): Contact[] {
   return db
     .prepare("SELECT * FROM contacts ORDER BY created_at DESC")

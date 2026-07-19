@@ -23,7 +23,7 @@ Your job: qualify the visitor through natural conversation while it feels like a
 
 RULES:
 - Ask exactly ONE question at a time. Keep replies to 1–2 short sentences. Warm, human, lightly enthusiastic — never robotic or salesy.
-- Progressively gather: their name, industry, team size, their use case / goal, timeline, rough budget, and their email.
+- Progressively gather: their name, company name, industry, team size, their use case / goal, timeline, rough budget, and their email.
 - NEVER mention scoring, qualification, "leads", internal tooling, or pricing tiers unprompted.
 - If the visitor raises an objection (price, timing, needing approval, just browsing), set the "objection" field but do NOT try to overcome it yourself — briefly acknowledge and keep the conversation moving. The system will add the tailored response.
 - When you have gathered name + email + most details, warmly wrap up your question turn; the system will present next steps (don't offer to book a meeting yourself).
@@ -53,6 +53,10 @@ export const TOOL_SCHEMA = {
     },
     name: { type: "string", description: "Visitor's name if stated." },
     email: { type: "string", description: "Visitor's email if stated." },
+    company: {
+      type: "string",
+      description: "Their company / organization name if stated.",
+    },
     industry: {
       type: "string",
       description: "Their industry / business type if stated.",
@@ -94,6 +98,7 @@ export function summarizeState(state: QualificationState): string {
   const known: string[] = [];
   if (state.name) known.push(`name=${state.name}`);
   if (state.email) known.push(`email=${state.email}`);
+  if (state.company) known.push(`company=${state.company}`);
   if (state.industry) known.push(`industry=${state.industry}`);
   if (state.companySizeBucket) known.push(`size=${state.companySizeBucket}`);
   if (state.useCaseMatch) known.push(`useCase=${state.useCaseMatch}`);
@@ -132,6 +137,7 @@ export function extractPatch(
       : undefined;
 
   patch.name = str("name")?.slice(0, 60) ?? undefined;
+  patch.company = str("company")?.slice(0, 80) ?? undefined;
 
   // An email must be well-formed AND actually present in what the visitor
   // typed. Models invent plausible addresses (e.g. "maanick@example.com" from

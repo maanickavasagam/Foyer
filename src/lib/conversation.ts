@@ -3,6 +3,7 @@ import type { QualificationState, LeadTemperature } from "./types";
 export const EMPTY_STATE: QualificationState = {
   name: null,
   email: null,
+  company: null,
   industry: null,
   companySize: null,
   companySizeBucket: null,
@@ -102,8 +103,12 @@ export const FIELD_QUESTIONS: {
     question: "Before we dive in — what's your name?",
   },
   {
+    field: "company",
+    question: "Nice to meet you! What company are you with?",
+  },
+  {
     field: "industry",
-    question: "Nice to meet you! What kind of business are you in?",
+    question: "And what kind of business is that — your industry?",
   },
   {
     field: "companySizeBucket",
