@@ -190,6 +190,13 @@ The full breakdown (how each dimension contributed) is visible per-lead in the C
 
 Sessions are signed, HttpOnly cookies (Web Crypto HMAC, verified in both Node and Edge runtimes) — no external auth provider, no database table, nothing to break. The marketing site and chatbot are never gated.
 
+**To sign in:**
+
+1. Set `ADMIN_PASSWORD` and `AUTH_SECRET` in `.env` (local) or your host's environment variables (deployed) — see `.env.example`. If `ADMIN_PASSWORD` is unset, sign-in fails closed (the dashboards stay locked for everyone, including you).
+2. Visit any gated route (e.g. `/crm`) — you'll be redirected to `/login`.
+3. Enter any email ending in `@ADMIN_EMAIL_DOMAIN` (e.g. `admin@foyer.com`) and the password you set as `ADMIN_PASSWORD`.
+4. The session lasts 12 hours; sign out from the account menu in the dashboard topbar.
+
 ---
 
 ## 🗂️ Project structure

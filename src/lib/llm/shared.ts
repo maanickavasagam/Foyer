@@ -1,11 +1,26 @@
 import type { QualificationState } from "../types";
 import { PRODUCT_CONTEXT, nextMissingField, type ObjectionType } from "../conversation";
 
+/** The fields the widget can offer quick-reply chips for. */
+export const ASKABLE_FIELDS = [
+  "name",
+  "company",
+  "industry",
+  "companySizeBucket",
+  "useCaseMatch",
+  "timelineBucket",
+  "budgetLevel",
+  "email",
+] as const;
+export type AskableField = (typeof ASKABLE_FIELDS)[number];
+
 export interface TurnResult {
   reply: string;
   patch: Partial<QualificationState>;
   objection: ObjectionType;
   usedLlm: boolean;
+  /** Which field `reply` is asking about — drives which quick-reply chips show. */
+  askedField?: AskableField | null;
   /** Which engine produced this turn — surfaced for debugging/telemetry. */
   provider?: string;
 }
@@ -29,6 +44,7 @@ RULES:
 - When you have gathered name + email + most details, warmly wrap up your question turn; the system will present next steps (don't offer to book a meeting yourself).
 - Always extract structured fields from what the visitor just said and pass them to the tool.
 - CRITICAL — never invent data. Only include a field if the visitor has ACTUALLY stated it in their own words. Never guess, infer, or make up an email address, budget, team size, or timeline. If they haven't said it, omit the field entirely and ask about it instead. An invented email or budget corrupts the customer's CRM.
+- CRITICAL — set "nextField" to whichever ONE field your "reply" question is actually asking about (e.g. if reply asks about their goal/use case, nextField="useCaseMatch"). It must always match the topic of reply, even if you also happened to extract that same field from their last message — the UI uses nextField to show the right quick-reply buttons.
 
 Bucketing rules for the tool:
 - companySizeBucket: "1-50" | "51-500" | "500+"
@@ -88,6 +104,11 @@ export const TOOL_SCHEMA = {
         "need_approval",
         "just_exploring",
       ],
+    },
+    nextField: {
+      type: "string",
+      description: "Which ONE field your reply is asking about. \"none\" once everything is gathered.",
+      enum: [...ASKABLE_FIELDS, "none"],
     },
   },
   required: ["reply"],
@@ -169,6 +190,13 @@ export function extractPatch(
   return Object.fromEntries(
     Object.entries(patch).filter(([, v]) => v !== undefined)
   ) as Partial<QualificationState>;
+}
+
+/** Validate the model's self-reported "which field am I asking about" claim. */
+export function normalizeAskedField(v: unknown): AskableField | null {
+  return typeof v === "string" && (ASKABLE_FIELDS as readonly string[]).includes(v)
+    ? (v as AskableField)
+    : null;
 }
 
 export function normalizeObjection(v: unknown): ObjectionType {

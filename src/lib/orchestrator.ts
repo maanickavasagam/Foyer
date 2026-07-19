@@ -11,6 +11,7 @@ import {
   quickRepliesFor,
   moderateMessage,
   moderationReply,
+  isKnownQuickReply,
   answerQuestion,
   SPAM_LIMIT,
   SPAM_SHUTDOWN,
@@ -123,7 +124,12 @@ export async function processTurn(input: {
   addMessage({ sessionId, role: "user", content: message });
 
   /* ---- Moderation gate: reject profanity / gibberish before scoring ------ */
-  const mod = moderateMessage(message);
+  // Skip entirely for a tapped quick-reply chip — it's one of our own canned
+  // strings (e.g. "$1,500+/mo"), never visitor-authored, and some of them are
+  // mostly digits/symbols and would otherwise false-positive as gibberish.
+  const mod = isKnownQuickReply(message)
+    ? { blocked: false, reason: null }
+    : moderateMessage(message);
   if (mod.blocked) {
     state.spamFlags = (state.spamFlags ?? 0) + 1;
     updateSession(sessionId, { qualification: state });
@@ -160,14 +166,16 @@ export async function processTurn(input: {
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))
     .slice(-16);
 
-  // The LLM's question text is generated from THIS state (see summarizeState's
-  // "still needed" hint in groq.ts/anthropic.ts) — capture the field it's
-  // actually asking about before merging in whatever it also extracted this
-  // turn, so the quick-reply chips always match the question being shown
-  // rather than whatever field the merge happens to leave "next".
-  const askedField = nextMissingField(state)?.field;
   const turn = await qualifyTurn(history, state);
   state = mergeState(state, turn.patch);
+  // Which field turn.reply is actually asking about: the rules engine reports
+  // this exactly (its reply text IS that field's canned question); the LLM
+  // self-reports it via the "nextField" tool argument, since inferring it from
+  // before/after state snapshots is unreliable — the model may ask about a
+  // field one turn ahead of, or already covered by, what it just extracted.
+  // Falls back to the mechanical "first missing field" only if a provider
+  // omits it.
+  const askedField = turn.askedField ?? nextMissingField(state)?.field;
 
   // Prepend a canned rebuttal the first time each objection type appears.
   let rebuttal = "";

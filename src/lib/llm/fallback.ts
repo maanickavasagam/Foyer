@@ -77,7 +77,16 @@ export function fallbackTurn(
     ? next.question
     : "Amazing — that's everything I need. One sec while I pull together next steps for you. ✨";
 
-  return { reply, patch, objection, usedLlm: false, provider: "rules" };
+  return {
+    reply,
+    patch,
+    objection,
+    // Deterministic by construction: `reply` above IS `next.question`, so the
+    // field is always exactly right — no inference needed, unlike the LLM path.
+    askedField: (next?.field as TurnResult["askedField"]) ?? null,
+    usedLlm: false,
+    provider: "rules",
+  };
 }
 
 function cleanName(text: string): string {
