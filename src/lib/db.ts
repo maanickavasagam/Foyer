@@ -140,8 +140,16 @@ function migrate(db: Database.Database) {
   `);
 }
 
-export function isSeeded(): boolean {
-  const row = db
+/** A private in-memory database with the full schema (used by the public demo). */
+export function createMemoryDb(): Database.Database {
+  const memory = new Database(":memory:");
+  memory.pragma("foreign_keys = ON");
+  migrate(memory);
+  return memory;
+}
+
+export function isSeeded(database: Database.Database = db): boolean {
+  const row = database
     .prepare("SELECT COUNT(*) AS n FROM contacts")
     .get() as { n: number };
   return row.n > 0;
