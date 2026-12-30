@@ -24,6 +24,7 @@ Next.js 14 · TypeScript · Tailwind · Framer Motion · SQLite · Groq / Anthro
 - **Transparent CRM** — click any lead to see *why* it scored the way it did, every captured answer, and the full transcript. One complete contact record per person — chat-collected details merge in automatically the moment an email is captured, whether that happens mid-chat, via the booking card, or via the nurture-resource card.
 - **Real integrations, not mocks** — Gmail SMTP / Resend for real confirmation + nurture emails, a real Slack Incoming Webhook for hot-lead alerts, and an n8n webhook hook — all env-gated and no-op cleanly when unset.
 - **Reliable by design** — any AI provider failure (rate limit, outage, bad key, timeout) falls back automatically to a keyless rules engine. The chat degrades, it never breaks.
+- **Public live demo** — [`/demo`](https://flowzint-indol.vercel.app/demo) shows the full dashboard without a login. It runs on a separate in-memory sample database, so real visitor data never appears in it.
 - **Admin-gated dashboards** — `/crm`, `/analytics` and `/rubric` require sign-in (company email domain + shared password via signed session cookies). The marketing site and chatbot stay fully public.
 - **Light & dark themes** — toggle in the nav / dashboard, dark by default, preference persisted.
 - **Embedded booking** — generated slots across the next business days, with a polished confirmation animation, reachable from the chat or a standalone `/book-demo` page.
@@ -73,6 +74,7 @@ Open **http://localhost:3000**.
 | `/book-demo`  | Standalone booking calendar                                        |
 | `/docs/inbound-conversion-playbook` | Real gated content sent to cold/nurture leads       |
 | `/login`      | Admin sign-in (company email + shared password)                    |
+| `/demo`       | Public read-only dashboard on sample data — no sign-in              |
 | `/crm`        | Internal CRM dashboard — admin-gated                                |
 | `/analytics`  | Conversion funnel + KPIs — admin-gated                              |
 | `/rubric`     | Live scoring-rubric editor — admin-gated                            |
@@ -232,7 +234,7 @@ src/
 │   ├── auth.ts                    # signed session tokens
 │   ├── booking.ts                  # slot generation
 │   └── seed.ts                      # deterministic demo-data generator
-├── middleware.ts             # gates /crm, /analytics, /rubric
+├── middleware.ts             # gates /crm, /analytics, /rubric and their APIs
 ├── instrumentation.ts        # auto-seed on server boot
 └── scripts/                  # seed.ts, reset.ts
 ```
@@ -250,7 +252,10 @@ src/
 | `/api/auth/login`     | POST   | Admin sign-in — sets the signed session cookie              |
 | `/api/auth/logout`    | POST   | Clear the session cookie                                     |
 | `/api/crm/lead`       | GET    | Full lead detail (breakdown, transcript)                       |
-| `/api/crm/rubric`     | GET/POST/DELETE | Read, save, or reset the live scoring rubric            |
+| `/api/crm/rubric`     | GET/POST | Read, save, or reset the live scoring rubric            |
+| `/api/demo/*`         | GET/POST | Sample-data versions for `/demo` — public, saves nothing |
+
+`/api/crm/*` and `/api/notifications` require an admin session and return `401` without one.
 
 AI provider keys and email/Slack credentials are read **server-side only** — none of them ever reach the browser bundle.
 
