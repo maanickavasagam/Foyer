@@ -128,7 +128,10 @@ export async function sendNurtureResource(input: {
   // NEXT_PUBLIC_SITE_URL should be the deployed origin so emailed links work
   // for recipients; localhost is only right during local development.
   const base =
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
   const absoluteUrl = input.resourceUrl.startsWith("http")
     ? input.resourceUrl
     : `${base}${input.resourceUrl}`;
