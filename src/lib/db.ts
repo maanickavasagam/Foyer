@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 /**
@@ -8,7 +9,12 @@ import path from "node:path";
  */
 const DB_PATH =
   process.env.FOYER_DB_PATH ||
-  path.join(process.cwd(), "data", "foyer.db");
+  // Vercel's project folder is read-only at runtime; only the temp folder is
+  // writable there (and it resets between server instances).
+  path.join(
+    process.env.VERCEL ? os.tmpdir() : path.join(process.cwd(), "data"),
+    "foyer.db"
+  );
 
 declare global {
   // eslint-disable-next-line no-var
